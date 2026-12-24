@@ -152,6 +152,18 @@ class HCaptchaServiceProvider extends ServiceProvider
         $this->publishes([
             __DIR__.'/../database/migrations' => $this->app->databasePath('migrations'),
         ], 'hcaptcha-migrations');
+
+        // An application can import these straight from vendor/. Publishing is
+        // for those that want to change them.
+        foreach (['react' => 'react.tsx', 'vue' => 'vue.ts'] as $framework => $component) {
+            $files = [];
+
+            foreach (['client.js', 'client.d.ts', $component] as $file) {
+                $files[__DIR__.'/../resources/js/'.$file] = $this->app->resourcePath('js/vendor/hcaptcha/'.$file);
+            }
+
+            $this->publishes($files, 'hcaptcha-'.$framework);
+        }
     }
 
     protected function bootTranslations(): void

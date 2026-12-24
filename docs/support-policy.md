@@ -20,12 +20,18 @@ Taken verbatim from `composer.json` — these ranges are not widened here:
   `illuminate/support`, `illuminate/validation`, `illuminate/view`): `^12.0|^13.0`
 - **Livewire** (optional, via `require-dev`/`suggest`): `^3.6|^4.1`
 - **Filament** (optional, via `require-dev`/`suggest`): `^5.7.6`
+- **React** (optional, your own npm dependency): 18 and 19
+- **Vue** (optional, your own npm dependency): 3
 
 Livewire and Filament are not required dependencies — the package works without either installed.
 Their version ranges above apply only when a consuming application uses the Livewire-aware
 behaviour (automatic widget reset) or the Filament form field. Livewire `^3.6` is supported only
 without Filament installed; Filament 5 requires Livewire 4 (`filament/support` pins
 `livewire/livewire: ^4.1`), so an install with both must use Livewire 4.
+
+The React and Vue components are the exception to the CI rule below: the package installs neither
+framework, so CI covers their shared client, and the components are checked by hand for each release that
+changes them. See [What is tested](react-and-vue.md#what-is-tested).
 
 ## What "supported" means
 

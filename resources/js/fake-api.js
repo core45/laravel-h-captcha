@@ -12,6 +12,15 @@
  *   failNext       set to an hCaptcha error code to make the next solve fail
  *   emptyNext      set true to make the next solve resolve without a token,
  *                  as the real SDK can under some misconfigurations
+ *   refuseRender   set true to make render() return no id and throw nothing,
+ *                  as the real SDK does for a malformed sitekey
+ *   hold           set true to keep an executed challenge open until
+ *                  release(widgetId) solves it
+ *
+ * Like the real SDK: an empty widget id means the first widget on the page,
+ * reset() neither closes an open challenge nor settles its promise, remove()
+ * does not settle it either, and a second execute() replaces the first one's
+ * promise.
  */
 (function () {
     const currentScript = document.currentScript;
@@ -26,11 +35,25 @@
         tokens: 0,
         failNext: null,
         emptyNext: false,
+        refuseRender: false,
+        hold: false,
+        release(widgetId) {
+            const entry = state.widgets[widgetId];
+
+            if (entry && entry.open) {
+                const { resolve, reject } = entry.open;
+
+                entry.open = null;
+                solve(widgetId).then(resolve, reject);
+            }
+        },
     };
 
     state.loads += 1;
 
     function widget(widgetId) {
+        widgetId = widgetId || Object.keys(state.widgets)[0];
+
         const entry = state.widgets[widgetId];
 
         if (! entry) {
@@ -75,6 +98,11 @@
     window.hcaptcha = {
         render(container, params) {
             const el = typeof container === 'string' ? document.getElementById(container) : container;
+
+            if (state.refuseRender) {
+                return undefined;
+            }
+
             const widgetId = 'fake-widget-' + state.nextId++;
 
             state.widgets[widgetId] = { el, params: params || {}, token: '', resets: 0 };
@@ -101,7 +129,11 @@
         },
 
         execute(widgetId, options) {
-            const promise = solve(widgetId);
+            const promise = state.hold
+                ? new Promise((resolve, reject) => {
+                    widget(widgetId).open = { resolve, reject };
+                })
+                : solve(widgetId);
 
             if (options && options.async) {
                 return promise;
@@ -122,7 +154,20 @@
             return widget(widgetId).token;
         },
 
+        close(widgetId) {
+            const entry = widget(widgetId);
+
+            if (entry.open) {
+                const { reject } = entry.open;
+
+                entry.open = null;
+                reject('challenge-closed');
+            }
+        },
+
         remove(widgetId) {
+            widgetId = widgetId || Object.keys(state.widgets)[0];
+
             const entry = state.widgets[widgetId];
 
             if (entry && entry.el) {

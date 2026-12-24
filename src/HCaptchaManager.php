@@ -285,9 +285,57 @@ class HCaptchaManager
             $query['hl'] = $language;
         }
 
-        $url = (string) $this->config->get('hcaptcha.script.url', 'https://js.hcaptcha.com/1/api.js');
+        return $this->scriptBaseUrl().'?'.http_build_query($query);
+    }
 
-        return $url.'?'.http_build_query($query);
+    protected function scriptBaseUrl(): string
+    {
+        return (string) $this->config->get('hcaptcha.script.url', 'https://js.hcaptcha.com/1/api.js');
+    }
+
+    /**
+     * Everything the React and Vue components need, safe to hand to a browser:
+     * an explicit allowlist, never the secret.
+     *
+     * Attributes accept the same keys as the Blade widget; only the ones that
+     * mean something to a component (`theme`, `size`, `tabindex`) are passed
+     * on. JavaScript callbacks are component props instead.
+     *
+     * No nonce is included. A nonce belongs to the document, and after a
+     * client-side visit the document is older than the response carrying these
+     * props, so the client reads it from the page.
+     *
+     * @param  array<string, string|int|float|bool|null>  $attributes
+     * @return array{sitekey: string|null, field: string, scriptUrl: string|null, locale: string, theme: string|null, size: string|null, tabindex: string|null, fakeToken: string|null, messages: array{error: string, pending: string}}
+     *
+     * @throws InvalidArgumentException when the profile is unknown.
+     */
+    public function clientProps(?string $profile = null, array $attributes = []): array
+    {
+        $sitekey = $this->profileSitekey($profile);
+        $faking = $this->faking();
+
+        if ($sitekey === null && ! $faking) {
+            $this->logMisconfigured();
+        }
+
+        $merged = $this->mergedAttributes($attributes);
+
+        return [
+            'sitekey' => $sitekey,
+            'field' => $this->fieldName(),
+            'scriptUrl' => $this->scriptEnabled() ? $this->scriptBaseUrl() : null,
+            // hCaptcha knows `pt-BR`, not Laravel's `pt_BR`.
+            'locale' => str_replace('_', '-', (string) $this->locale()),
+            'theme' => $merged['data-theme'] ?? null,
+            'size' => $merged['data-size'] ?? null,
+            'tabindex' => $merged['data-tabindex'] ?? null,
+            'fakeToken' => $faking ? FakeVerifier::TOKEN : null,
+            'messages' => [
+                'error' => (string) __('hcaptcha::hcaptcha.widget_error'),
+                'pending' => (string) __('hcaptcha::hcaptcha.widget_pending'),
+            ],
+        ];
     }
 
     /**
@@ -300,6 +348,19 @@ class HCaptchaManager
      * @return array<string, string>
      */
     public function attributes(array $overrides = [], ?string $sitekey = null): array
+    {
+        $attributes = $this->mergedAttributes($overrides);
+
+        $attributes['data-sitekey'] = $this->sitekey($sitekey);
+
+        return $attributes;
+    }
+
+    /**
+     * @param  array<string, string|int|float|bool|null>  $overrides
+     * @return array<string, string>
+     */
+    protected function mergedAttributes(array $overrides): array
     {
         $configured = $this->config->get('hcaptcha.attributes', []);
 
@@ -317,8 +378,6 @@ class HCaptchaManager
 
             $attributes[$this->normaliseAttribute((string) $key)] = $value === true ? 'true' : (string) $value;
         }
-
-        $attributes['data-sitekey'] = $this->sitekey($sitekey);
 
         return $attributes;
     }

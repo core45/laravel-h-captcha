@@ -1,13 +1,16 @@
 {
     "name": "core45/laravel-h-captcha",
-    "description": "hCaptcha for Laravel: typed verifier with single-use token memoization, Blade component, Livewire and Filament fields, validation rule, middleware, and a database audit trail.",
+    "description": "hCaptcha for Laravel: typed verifier with single-use token memoization, Blade component, Livewire and Filament fields, React and Vue components, validation rule, middleware, and a database audit trail.",
     "keywords": [
         "laravel",
         "hcaptcha",
         "h-captcha",
         "captcha",
         "spam",
-        "bot-protection"
+        "bot-protection",
+        "inertia",
+        "react",
+        "vue"
     ],
     "homepage": "https://github.com/core45/laravel-h-captcha",
     "license": "MIT",

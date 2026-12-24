@@ -21,6 +21,7 @@ use Illuminate\Support\Facades\Facade;
  * @method static string|null locale(?string $override = null)
  * @method static bool scriptEnabled()
  * @method static string scriptUrl(?string $locale = null)
+ * @method static array{sitekey: string|null, field: string, scriptUrl: string|null, locale: string, theme: string|null, size: string|null, tabindex: string|null, fakeToken: string|null, messages: array{error: string, pending: string}} clientProps(?string $profile = null, array<string, string|int|float|bool|null> $attributes = [])
  * @method static array<string, string> attributes(array<string, string|int|float|bool|null> $overrides = [], ?string $sitekey = null)
  * @method static \Illuminate\Support\HtmlString attributeString(array<string, string> $attributes)
  * @method static string widgetId(?string $override = null, ?string $key = null)

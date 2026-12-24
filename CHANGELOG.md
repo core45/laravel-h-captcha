@@ -4,6 +4,25 @@ All notable changes to `core45/laravel-h-captcha` are documented in this file, i
 [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to
 [Semantic Versioning](https://semver.org/).
 
+## 3.1.0 - 2026-12-24
+
+### Added
+
+- An `HCaptcha` component for React 18 and 19 (`resources/js/react.tsx`) and one for Vue 3
+  (`resources/js/vue.ts`), for use with Inertia or a plain form. They write the token into a hidden
+  input, reset the widget after every submit, can wait for the first focus inside the form before
+  requesting anything from hCaptcha (`lazy`), support invisible mode through `execute()`, and are safe
+  to render on the server. Import them from `vendor/`, or publish them with the new `hcaptcha-react`
+  and `hcaptcha-vue` tags. See [React and Vue](docs/react-and-vue.md).
+- `HCaptcha::clientProps()`, which returns the settings those components need. An explicit allowlist:
+  the secret is never part of it.
+- `resources/js/client.js`, the framework-neutral module behind both components. It is independent of
+  the script the Blade, Livewire and Filament widgets use, and shares hCaptcha's SDK with them when
+  both are on one page.
+
+Nothing changes for the Blade, Livewire and Filament widgets, and the package gains no Composer or npm
+dependency.
+
 ## 3.0.0 - 2026-09-22
 
 ### Added

@@ -18,6 +18,7 @@ That is a working, spam-protected form. Everything else is optional.
 
 - **Every integration you need, one implementation.** A Blade component, a validation rule, route middleware, and a Filament form field — all routing through the same verifier, so they behave identically.
 - **Livewire and modals just work.** Widgets render in hCaptcha's explicit mode and re-render themselves after a DOM patch, so a captcha inside a Livewire component, or in a modal opened later, is never a blank box.
+- **React and Vue, with or without Inertia.** One component each, compiled by your own Vite build. See [React and Vue](docs/react-and-vue.md).
 - **Safe to stack.** hCaptcha tokens are single-use, so guarding one form with both the rule and the middleware would normally spend the token twice and show the visitor a failure they did nothing to cause. Here the verdict is remembered per field, so the token is spent once no matter how many guards check it.
 - **Secure by default rather than by configuration.** It fails closed during an outage, rejects tokens solved on someone else's site, refuses a malformed response, and never stores a raw token.
 - **No Guzzle pin.** It uses Laravel's own `Http` client, so it never argues with your other dependencies about a Guzzle major version.
@@ -30,6 +31,7 @@ Requires PHP 8.4 and Laravel 12 or 13.
 
 - [Migrating from thinhbuzz/laravel-h-captcha](docs/migrating-from-thinhbuzz.md) — drop-in replacement notes for `buzz/laravel-h-captcha` users.
 - [Upgrading from 1.x](docs/upgrading.md) — behaviour changes when moving a 1.x install to 2.0.0.
+- [React and Vue](docs/react-and-vue.md) — the component for each, with Inertia, server-side rendering and invisible mode.
 - [Content Security Policy](docs/content-security-policy.md) — required directives, nonces, and the Livewire `'unsafe-eval'` caveat.
 - [Translations](docs/translations.md) — the 22 shipped locales and their keys.
 - [Audit trail](docs/audit-trail.md) — what gets logged, PII toggles, pruning, and migration registration.
@@ -48,6 +50,8 @@ Publish tags, from `Core45\HCaptcha\HCaptchaServiceProvider::bootPublishing()`:
 php artisan vendor:publish --tag=hcaptcha-config       # config/hcaptcha.php
 php artisan vendor:publish --tag=hcaptcha-lang         # lang/vendor/hcaptcha/{locale}/hcaptcha.php
 php artisan vendor:publish --tag=hcaptcha-views        # resources/views/vendor/hcaptcha/*.blade.php
+php artisan vendor:publish --tag=hcaptcha-react        # resources/js/vendor/hcaptcha, React component (optional)
+php artisan vendor:publish --tag=hcaptcha-vue          # resources/js/vendor/hcaptcha, Vue component (optional)
 php artisan vendor:publish --tag=hcaptcha-migrations   # database/migrations/*_create_hcaptcha_verifications_table.php
 ```
 
@@ -376,6 +380,18 @@ HCaptcha::make() // field name defaults to config('hcaptcha.field')
 The field calls `->markAsRequired()` (an asterisk only — a UI cue) and carries the `HCaptcha` rule object out of the box; it does not call `->required()`, since the rule is already implicit and a `required()` rule would only compete with it for which message wins. It also calls `->dehydrated(false)` deliberately — the token is single-use and must never be persisted onto the model — but validation still runs against the raw form state before dehydration strips the value, so the captcha is still enforced on save.
 
 When no usable sitekey resolves the field renders no widget (a debug-only notice, like the Blade component) but stays in validation, so the form still fails closed. Widget ids are scoped to the Livewire component, so two forms with the same state path on one page do not collide: the id is `hcaptcha-<livewire-id>-<dom-safe-state-path>`, e.g. `hcaptcha-<livewire-id>-data-h-captcha-response` for a field bound to `data.h-captcha-response`.
+
+## React and Vue
+
+```php
+return Inertia::render('contact', ['captcha' => HCaptcha::clientProps()]);
+```
+
+```tsx
+<HCaptcha config={captcha} processing={processing} lazy />
+```
+
+The component writes the token into a hidden input, resets itself after every submit, and requests hCaptcha's script only when a form needs it. Validation on the server is the same as for the Blade widget. Setup, props and examples for both frameworks: [React and Vue](docs/react-and-vue.md).
 
 ## Named credential profiles
 

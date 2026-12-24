@@ -1,6 +1,6 @@
 ---
 name: hcaptcha-development
-description: Build and work with core45/laravel-h-captcha features including the Blade widget, validation rule, middleware, Livewire resets, the Filament form field, credential profiles for multi-site installs, manual verification, testing with HCaptcha::fake(), the hcaptcha:doctor diagnostics command, and the verification audit trail.
+description: Build and work with core45/laravel-h-captcha features including the Blade widget, the React and Vue components, validation rule, middleware, Livewire resets, the Filament form field, credential profiles for multi-site installs, manual verification, testing with HCaptcha::fake(), the hcaptcha:doctor diagnostics command, and the verification audit trail.
 license: MIT
 metadata:
   author: core45
@@ -14,6 +14,7 @@ Use core45/laravel-h-captcha to add hCaptcha to a Laravel app. It uses Laravel's
 ## When to Activate
 - Activate when adding or configuring an hCaptcha widget, validating a captcha token, or protecting a route/form/Filament schema against spam with hCaptcha.
 - Activate when code references `<x-hcaptcha`, `Core45\HCaptcha\Rules\HCaptcha`, the `hcaptcha`/`captcha` validation rules, the `hcaptcha` middleware alias, `Core45\HCaptcha\Filament\Forms\Components\HCaptcha`, the `HCaptcha` facade, `HCaptchaVerification`, or `hcaptcha:prune`.
+- Activate when adding a captcha to an Inertia, React or Vue form, or when code references `HCaptcha::clientProps()` or `laravel-h-captcha/resources/js`.
 - Activate when debugging a captcha that shows `token-already-used` on a form that has more than one verification entry point (rule + middleware, or a Filament field validating twice).
 - Activate when migrating an application off `thinhbuzz/laravel-h-captcha` (its `Captcha` facade, `CAPTCHA_*` env keys, or a published `config/captcha.php`).
 - Activate when one install must serve several sites or brands from different hCaptcha accounts — code referencing `hcaptcha.profiles`, a `profile` prop/argument, or `sitekey-secret-mismatch`.
@@ -54,6 +55,17 @@ Set `HCAPTCHA_SITEKEY` and `HCAPTCHA_SECRET`, then run `php artisan hcaptcha:doc
 <x-hcaptcha theme="dark" size="compact" model="captchaToken" />
 ```
 Always renders in hCaptcha's explicit mode — there is no auto mode to opt into. Auto mode injects its own response field, loses the token on any DOM patch, and bypasses the hidden input this package tracks, so it was removed entirely.
+
+### React and Vue
+```php
+return Inertia::render('contact', ['captcha' => HCaptcha::clientProps()]);
+```
+```tsx
+import { HCaptcha } from '../../vendor/core45/laravel-h-captcha/resources/js/react'; // or .../vue
+
+<HCaptcha config={captcha} processing={processing} lazy />
+```
+The hidden input is enough for a plain form and Inertia's `<Form>`; with `useForm`, copy the token through `onToken` (React) or `v-model` (Vue). `processing` resets the spent token after each submit. With `size="invisible"` the submit handler must `await ref.execute()`: the component does not intercept the submit event the way the Blade widget does. Full reference: `docs/react-and-vue.md` in the package.
 
 ### Credential profiles (multi-site installs)
 Name each sitekey/secret pair under `hcaptcha.profiles`, then select it per entry point:
